@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin Bottom Probability Calculator</title>
+    <style>
+        /* === BASE STYLES === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --border: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --orange: #f7931a;
+            --orange-dark: #c77800;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #d29922;
+            --blue: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* === HEADER === */
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: var(--orange);
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* === RESULTS SECTION === */
+        .results-section {
+            display: none;
+            margin-bottom: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .results-section.visible {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--orange);
+        }
+
+        .result-card h3 {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .result-percentage {
+            font-size: 4rem;
+            font-weight: 700;
+            transition: color 0.3s;
+        }
+
+        .result-percentage.low { color: var(--red); }
+        .result-percentage.medium { color: var(--yellow); }
+        .result-percentage.high { color: var(--green); }
+
+        .result-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        /* === CATEGORY BARS === */
+        .category-breakdown {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .category-breakdown h3 {
+            color: var(--orange);
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .category-bar {
+            margin-bottom: 15px;
+        }
+
+        .category-bar-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .category-bar-track {
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .category-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease;
+            background: var(--orange);
+        }
+
+        /* === EXPLANATION === */
+        .explanation-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .explanation-box h3 {
+            color: var(--orange);
+            margin-bottom: 15px;
+        }
+
+        .explanation-box ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .explanation-box li {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .explanation-box li:last-child {
+            border-bottom: none;
+        }
+
+        .factor-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .factor-badge.positive { background: rgba(63, 185, 80, 0.2); color: var(--green); }
+        .factor-badge.negative { background: rgba(248, 81, 73, 0.2); color: var(--red); }
+        .factor-badge.neutral { background: rgba(139, 148, 158, 0.2); color: var(--text-secondary); }
+
+        /* === SCENARIOS === */
+        .scenarios-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .scenario-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .scenario-card.bull { border-top: 3px solid var(--green); }
+        .scenario-card.base { border-top: 3px solid var(--yellow); }
+        .scenario-card.bear { border-top: 3px solid var(--red); }
+
+        .scenario-card h4 {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .scenario-card .prob {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .scenario-card.bull .prob { color: var(--green); }
+        .scenario-card.base .prob { color: var(--yellow); }
+        .scenario-card.bear .prob { color: var(--red); }
+
+        .scenario-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* === FORM SECTION === */
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-category {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .form-category-header {
+            padding: 18px 25px;
+            background: var(--bg-tertiary);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .form-category-header h3 {
+            color: var(--orange);
+            font-size: 1.1rem;
+        }
+
+        .form-category-header .toggle {
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            transition: transform 0.3s;
+        }
+
+        .form-category-header.collapsed .toggle {
+            transform: rotate(-90deg);
+        }
+
+        .form-category-body {
+            padding: 25px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .form-category-body.collapsed {
+            display: none;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .form-group input[type="number"],
+        .form-group select {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--orange);
+        }
+
+        /* === BUTTON === */
+        .calculate-btn {
+            display: block;
+            width: 100%;
+            max-width: 400px;
+            margin: 30px auto;
+            padding: 16px 32px;
+            background: var(--orange);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .calculate-btn:hover {
+            background: var(--orange-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(247, 147, 26, 0.3);
+        }
+
+        .calculate-btn:active {
+            transform: translateY(0);
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.8rem; }
+            .result-percentage { font-size: 3rem; }
+            .form-category-body { grid-template-columns: 1fr; }
+            .results-grid { grid-template-columns: 1fr; }
+            .scenarios-grid { grid-template-columns: 1fr; }
+        }
+
+        /* === ANIMATED COUNTER === */
+        @keyframes countUp {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .animate-in {
+            animation: countUp 0.6s ease forwards;
+        }
+
+        /* === SUBSECTION === */
+        .subsection-title {
+            grid-column: 1 / -1;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 600;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            margin-top: 5px;
+        }
+
+        .subsection-title:first-child {
+            border-top: none;
+            margin-top: 0;
+            padding-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>₿ Bitcoin Bottom Probability</h1>
+            <p>ბიტკოინის ბოთომის ალბათობის კალკულატორი — მრავალფაქტორიანი ანალიზი</p>
+        </header>
+
+        <!-- FORM -->
+        <div class="form-section">
+            <!-- A. Technical Analysis -->
+            <div class="form-category">
+                <div class="form-category-header" onclick="toggleCategory(this)">
+                    <h3>📊 A. ტექნიკური ანალიზი</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="form-category-body">
+                    <div class="subsection-title">ფასი და სტრუქტურა</div>
+                    <div class="form-group">
+                        <label>ამჟამინდელი ფასი ($)</label>
+                        <input type="number" id="currentPrice" placeholder="67000" step="100">
+                    </div>
+                    <div class="form-group">
+                        <label>Head & Shoulders კისრის ხაზი გარღვეულია?</label>
+                        <select id="hsBreak">
+                            <option value="no">არა (No)</option>
+                            <option value="partial">ნაწილობრივ (Partial)</option>
+                            <option value="yes">დიახ (Yes)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>$67,000 დონე გარღვეულია და დაჭერილია?</label>
+                        <select id="level67k">
+                            <option value="no">არა</option>
+                            <option value="yes">დიახ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Anchored VWAP — ფასი რომელ ზონაშია?</label>
+                        <select id="vwapZone">
+                            <option value="above56">56.4k-ზე ზემოთ</option>
+                            <option value="54-56">54.2k – 56.4k</option>
+                            <option value="28-54">28k – 54.2k</option>
+                            <option value="below28">28k-ზე ქვემოთ</option>
+                        </select>
+                    </div>
+
+                    <div class="subsection-title">ინდიკატორები</div>
+                    <div class="form-group">
+                        <label>RSI (14) Daily</label>
+                        <select id="rsi">
+                            <option value="oversold">Oversold (&lt;30)</option>
+                            <option value="neutral" selected>Neutral (30-70)</option>
+                            <option value="overbought">Overbought (&gt;70)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>MACD Daily</label>
+                        <select id="macd">
+                            <option value="bullish">Bullish Crossover</option>
+                            <option value="neutral" selected>Neutral</option>
+                            <option value="bearish">Bearish Crossover</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>მოცულობა (Volume)</label>
+                        <select id="volume">
+                            <option value="high">მკვეთრად გაზრდილი</option>
+                            <option value="normal" selected>ნორმალური</option>
+                            <option value="low">დაბალი</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- B. On-chain -->
+            <div class="form-category">
+                <div class="form-category-header" onclick="toggleCategory(this)">
+                    <h3>⛓️ B. ონჩეინ მეტრიკები</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="form-category-body">
+                    <div class="form-group">
+                        <label>MVRV Ratio</label>
+                        <select id="mvrv">
+                            <option value="below1">&lt; 1</option>
+                            <option value="1-2" selected>1 – 2</option>
+                            <option value="above2">&gt; 2</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>NUPL (Net Unrealized Profit/Loss)</label>
+                        <select id="nupl">
+                            <option value="capitulation">Capitulation (&lt;0)</option>
+                            <option value="fear">Fear (0 – 0.25)</option>
+                            <option value="hope" selected>Hope (0.25 – 0.5)</option>
+                            <option value="belief">Belief (&gt;0.5)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>SOPR</label>
+                        <select id="sopr">
+                            <option value="below1">&lt; 1</option>
+                            <option value="equal1">= 1</option>
+                            <option value="above1" selected>&gt; 1</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Exchange Netflow</label>
+                        <select id="exchangeFlow">
+                            <option value="inflow">მნიშვნელოვანი შედინება</option>
+                            <option value="neutral" selected>ნეიტრალური</option>
+                            <option value="outflow">მნიშვნელოვანი გადინება</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- C. Miners -->
+            <div class="form-category">
+                <div class="form-category-header" onclick="toggleCategory(this)">
+                    <h3>⛏️ C. მაინერები</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="form-category-body">
+                    <div class="form-group">
+                        <label>მაინერების კაპიტულაცია</label>
+                        <select id="minerCap">
+                            <option value="none">არ მომხდარა</option>
+                            <option value="partial">ნაწილობრივი</option>
+                            <option value="full">სრული</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Hashrate</label>
+                        <select id="hashrate">
+                            <option value="growing">მზარდი</option>
+                            <option value="stable" selected>სტაბილური</option>
+                            <option value="declining">კლებადი</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>მაინერების რეზერვები</label>
+                        <select id="minerReserves">
+                            <option value="growing">იზრდება</option>
+                            <option value="stable" selected>სტაბილურია</option>
+                            <option value="declining">მცირდება</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- D. Macro & Sentiment -->
+            <div class="form-category">
+                <div class="form-category-header" onclick="toggleCategory(this)">
+                    <h3>🌍 D. მაკროეკონომიკა და სენტიმენტი</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="form-category-body">
+                    <div class="form-group">
+                        <label>USDT Dominance</label>
+                        <select id="usdtDom">
+                            <option value="growing">მზარდი</option>
+                            <option value="stable" selected>სტაბილური</option>
+                            <option value="declining">კლებადი</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>DXY (დოლარის ინდექსი)</label>
+                        <select id="dxy">
+                            <option value="growing">მზარდი</option>
+                            <option value="stable" selected>სტაბილური</option>
+                            <option value="declining">კლებადი</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Fear & Greed Index</label>
+                        <select id="fearGreed">
+                            <option value="extremeFear">Extreme Fear (&lt;20)</option>
+                            <option value="fear">Fear (20-40)</option>
+                            <option value="neutral" selected>Neutral (40-60)</option>
+                            <option value="greed">Greed (60-80)</option>
+                            <option value="extremeGreed">Extreme Greed (&gt;80)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Long/Short Ratio</label>
+                        <select id="longShort">
+                            <option value="longs">ბევრი ლონგი</option>
+                            <option value="balanced" selected>ბალანსი</option>
+                            <option value="shorts">ბევრი შორტი</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- E. Institutional Flow -->
+            <div class="form-category">
+                <div class="form-category-header" onclick="toggleCategory(this)">
+                    <h3>🏦 E. ინსტიტუციონალური ფლოუ</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="form-category-body">
+                    <div class="form-group">
+                        <label>ETF ნეტო ფლოუ</label>
+                        <select id="etfFlow">
+                            <option value="positive">დადებითი</option>
+                            <option value="neutral" selected>ნეიტრალური</option>
+                            <option value="negative">უარყოფითი</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Whales აქტივობა</label>
+                        <select id="whales">
+                            <option value="buying">ყიდულობენ</option>
+                            <option value="neutral" selected>ნეიტრალური</option>
+                            <option value="selling">ყიდიან</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CALCULATE BUTTON -->
+        <button class="calculate-btn" onclick="calculate()">⚡ Calculate Probability</button>
+
+        <!-- RESULTS -->
+        <div class="results-section" id="resultsSection">
+            <div class="results-grid">
+                <div class="result-card">
+                    <h3>მოკლევადიანი (1-7 დღე)</h3>
+                    <div class="result-percentage" id="shortTerm">0%</div>
+                    <div class="result-label">Short-term bottom probability</div>
+                </div>
+                <div class="result-card">
+                    <h3>საშუალოვადიანი (1-4 კვირა)</h3>
+                    <div class="result-percentage" id="midTerm">0%</div>
+                    <div class="result-label">Medium-term bottom probability</div>
+                </div>
+                <div class="result-card">
+                    <h3>გრძელვადიანი (1-6 თვე)</h3>
+                    <div class="result-percentage" id="longTerm">0%</div>
+                    <div class="result-label">Long-term bottom probability</div>
+                </div>
+            </div>
+
+            <!-- Category Breakdown -->
+            <div class="category-breakdown">
+                <h3>📊 კატეგორიების წვლილი</h3>
+                <div id="categoryBars"></div>
+            </div>
+
+            <!-- Explanation -->
+            <div class="explanation-box">
+                <h3>❓ რატომ ეს პროცენტი?</h3>
+                <ul id="explanationList"></ul>
+            </div>
+
+            <!-- Scenarios -->
+            <div class="category-breakdown">
+                <h3>🎯 სცენარების ანალიზი</h3>
+            </div>
+            <div class="scenarios-grid">
+                <div class="scenario-card bull">
+                    <h4>🟢 Bull Case</h4>
+                    <div class="prob" id="bullProb">0%</div>
+                    <p id="bullDesc"></p>
+                </div>
+                <div class="scenario-card base">
+                    <h4>🟡 Base Case</h4>
+                    <div class="prob" id="baseProb">0%</div>
+                    <p id="baseDesc"></p>
+                </div>
+                <div class="scenario-card bear">
+                    <h4>🔴 Bear Case</h4>
+                    <div class="prob" id="bearProb">0%</div>
+                    <p id="bearDesc"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === TOGGLE CATEGORIES ===
+        function toggleCategory(header) {
+            const body = header.nextElementSibling;
+            header.classList.toggle('collapsed');
+            body.classList.toggle('collapsed');
+        }
+
+        // === SCORING FUNCTIONS ===
+        // Each returns 0-100 where 100 = maximum bottom signal
+
+        function scoreTechnical() {
+            let score = 50; // neutral base
+
+            // H&S break
+            const hs = document.getElementById('hsBreak').value;
+            if (hs === 'yes') score -= 15;
+            else if (hs === 'partial') score -= 7;
+            else score += 5;
+
+            // 67k level
+            const l67 = document.getElementById('level67k').value;
+            if (l67 === 'yes') score += 10;
+            else score -= 5;
+
+            // VWAP zone
+            const vwap = document.getElementById('vwapZone').value;
+            if (vwap === 'below28') score += 20;
+            else if (vwap === '28-54') score += 10;
+            else if (vwap === '54-56') score += 3;
+            else score -= 5;
+
+            // RSI
+            const rsi = document.getElementById('rsi').value;
+            if (rsi === 'oversold') score += 20;
+            else if (rsi === 'neutral') score += 0;
+            else score -= 15;
+
+            // MACD
+            const macd = document.getElementById('macd').value;
+            if (macd === 'bullish') score += 10;
+            else if (macd === 'neutral') score += 0;
+            else score -= 10;
+
+            // Volume
+            const vol = document.getElementById('volume').value;
+            if (vol === 'high') score += 10;
+            else if (vol === 'normal') score += 0;
+            else score -= 5;
+
+            return clamp(score);
+        }
+
+        function scoreOnchain() {
+            let score = 50;
+
+            // MVRV
+            const mvrv = document.getElementById('mvrv').value;
+            if (mvrv === 'below1') score += 25;
+            else if (mvrv === '1-2') score += 5;
+            else score -= 15;
+
+            // NUPL
+            const nupl = document.getElementById('nupl').value;
+            if (nupl === 'capitulation') score += 25;
+            else if (nupl === 'fear') score += 15;
+            else if (nupl === 'hope') score += 0;
+            else score -= 15;
+
+            // SOPR
+            const sopr = document.getElementById('sopr').value;
+            if (sopr === 'below1') score += 15;
+            else if (sopr === 'equal1') score += 5;
+            else score -= 5;
+
+            // Exchange flow
+            const flow = document.getElementById('exchangeFlow').value;
+            if (flow === 'inflow') score += 10;
+            else if (flow === 'neutral') score += 0;
+            else score -= 10;
+
+            return clamp(score);
+        }
+
+        function scoreMiners() {
+            let score = 50;
+
+            // Capitulation
+            const cap = document.getElementById('minerCap').value;
+            if (cap === 'full') score += 25;
+            else if (cap === 'partial') score += 12;
+            else score -= 10;
+
+            // Hashrate
+            const hr = document.getElementById('hashrate').value;
+            if (hr === 'declining') score += 15;
+            else if (hr === 'stable') score += 0;
+            else score -= 10;
+
+            // Reserves
+            const res = document.getElementById('minerReserves').value;
+            if (res === 'declining') score += 15;
+            else if (res === 'stable') score += 0;
+            else score -= 5;
+
+            return clamp(score);
+        }
+
+        function scoreMacro() {
+            let score = 50;
+
+            // USDT Dominance
+            const usdt = document.getElementById('usdtDom').value;
+            if (usdt === 'growing') score += 12;
+            else if (usdt === 'stable') score += 0;
+            else score -= 10;
+
+            // DXY
+            const dxy = document.getElementById('dxy').value;
+            if (dxy === 'growing') score += 8;
+            else if (dxy === 'stable') score += 0;
+            else score -= 10;
+
+            // Fear & Greed
+            const fg = document.getElementById('fearGreed').value;
+            if (fg === 'extremeFear') score += 25;
+            else if (fg === 'fear') score += 15;
+            else if (fg === 'neutral') score += 0;
+            else if (fg === 'greed') score -= 15;
+            else score -= 25;
+
+            // Long/Short
+            const ls = document.getElementById('longShort').value;
+            if (ls === 'shorts') score += 10;
+            else if (ls === 'balanced') score += 0;
+            else score -= 10;
+
+            return clamp(score);
+        }
+
+        function scoreInstitutional() {
+            let score = 50;
+
+            // ETF flow
+            const etf = document.getElementById('etfFlow').value;
+            if (etf === 'negative') score += 15;
+            else if (etf === 'neutral') score += 0;
+            else score -= 10;
+
+            // Whales
+            const whales = document.getElementById('whales').value;
+            if (whales === 'selling') score += 15;
+            else if (whales === 'neutral') score += 0;
+            else score -= 15;
+
+            return clamp(score);
+        }
+
+        function clamp(val) {
+            return Math.max(0, Math.min(100, val));
+        }
+
+        // === MAIN CALCULATION ===
+        function calculate() {
+            // Get base scores
+            const techScore = scoreTechnical();
+            const onchainScore = scoreOnchain();
+            const minerScore = scoreMiners();
+            const macroScore = scoreMacro();
+            const instScore = scoreInstitutional();
+
+            // Base weights
+            let weights = {
+                tech: 0.20,
+                onchain: 0.30,
+                miner: 0.15,
+                macro: 0.20,
+                inst: 0.15
+            };
+
+            // === DYNAMIC MULTIPLIERS ===
+            const mvrv = document.getElementById('mvrv').value;
+            const nupl = document.getElementById('nupl').value;
+            const minerCap = document.getElementById('minerCap').value;
+            const volume = document.getElementById('volume').value;
+            const fearGreed = document.getElementById('fearGreed').value;
+            const rsi = document.getElementById('rsi').value;
+
+            // MVRV < 1 AND NUPL < 0 → onchain weight 1.5x
+            if (mvrv === 'below1' && nupl === 'capitulation') {
+                weights.onchain *= 1.5;
+            }
+
+            // Full miner capitulation + high volume → miner weight 1.3x
+            if (minerCap === 'full' && volume === 'high') {
+                weights.miner *= 1.3;
+            }
+
+            // Fear & Greed < 20 + RSI < 30 → macro weight 1.2x
+            if (fearGreed === 'extremeFear' && rsi === 'oversold') {
+                weights.macro *= 1.2;
+            }
+
+            // Normalize weights
+            const totalWeight = weights.tech + weights.onchain + weights.miner + weights.macro + weights.inst;
+            weights.tech /= totalWeight;
+            weights.onchain /= totalWeight;
+            weights.miner /= totalWeight;
+            weights.macro /= totalWeight;
+            weights.inst /= totalWeight;
+
+            // === TIME HORIZON ADJUSTMENTS ===
+            // Short-term: tech 1.4x, onchain 0.8x
+            let shortWeights = { ...weights };
+            shortWeights.tech *= 1.4;
+            shortWeights.onchain *= 0.8;
+            const shortTotal = shortWeights.tech + shortWeights.onchain + shortWeights.miner + shortWeights.macro + shortWeights.inst;
+            shortWeights.tech /= shortTotal;
+            shortWeights.onchain /= shortTotal;
+            shortWeights.miner /= shortTotal;
+            shortWeights.macro /= shortTotal;
+            shortWeights.inst /= shortTotal;
+
+            // Mid-term: standard weights (already normalized)
+            let midWeights = { ...weights };
+
+            // Long-term: onchain 1.3x, tech 0.7x
+            let longWeights = { ...weights };
+            longWeights.onchain *= 1.3;
+            longWeights.tech *= 0.7;
+            const longTotal = longWeights.tech + longWeights.onchain + longWeights.miner + longWeights.macro + longWeights.inst;
+            longWeights.tech /= longTotal;
+            longWeights.onchain /= longTotal;
+            longWeights.miner /= longTotal;
+            longWeights.macro /= longTotal;
+            longWeights.inst /= longTotal;
+
+            // === CALCULATE FINAL SCORES ===
+            const calcScore = (w) => {
+                return (
+                    techScore * w.tech +
+                    onchainScore * w.onchain +
+                    minerScore * w.miner +
+                    macroScore * w.macro +
+                    instScore * w.inst
+                );
+            };
+
+            const shortProb = Math.round(calcScore(shortWeights));
+            const midProb = Math.round(calcScore(midWeights));
+            const longProb = Math.round(calcScore(longWeights));
+
+            // === DISPLAY RESULTS ===
+            displayResults({
+                shortProb, midProb, longProb,
+                techScore, onchainScore, minerScore, macroScore, instScore,
+                midWeights
+            });
+        }
+
+        function displayResults(data) {
+            const section = document.getElementById('resultsSection');
+            section.classList.add('visible');
+
+            // Animate percentages
+            animateValue('shortTerm', data.shortProb);
+            animateValue('midTerm', data.midProb);
+            animateValue('longTerm', data.longProb);
+
+            // Color classes
+            setColor('shortTerm', data.shortProb);
+            setColor('midTerm', data.midProb);
+            setColor('longTerm', data.longProb);
+
+            // Category bars
+            const barsHtml = `
+                <div class="category-bar">
+                    <div class="category-bar-header">
+                        <span>📊 ტექნიკური ანალიზი (${Math.round(data.midWeights.tech * 100)}%)</span>
+                        <span>${data.techScore}%</span>
+                    </div>
+                    <div class="category-bar-track"><div class="category-bar-fill" style="width:${data.techScore}%"></div></div>
+                </div>
+                <div class="category-bar">
+                    <div class="category-bar-header">
+                        <span>⛓️ ონჩეინ მეტრიკები (${Math.round(data.midWeights.onchain * 100)}%)</span>
+                        <span>${data.onchainScore}%</span>
+                    </div>
+                    <div class="category-bar-track"><div class="category-bar-fill" style="width:${data.onchainScore}%"></div></div>
+                </div>
+                <div class="category-bar">
+                    <div class="category-bar-header">
+                        <span>⛏️ მაინერები (${Math.round(data.midWeights.miner * 100)}%)</span>
+                        <span>${data.minerScore}%</span>
+                    </div>
+                    <div class="category-bar-track"><div class="category-bar-fill" style="width:${data.minerScore}%"></div></div>
+                </div>
+                <div class="category-bar">
+                    <div class="category-bar-header">
+                        <span>🌍 მაკრო/სენტიმენტი (${Math.round(data.midWeights.macro * 100)}%)</span>
+                        <span>${data.macroScore}%</span>
+                    </div>
+                    <div class="category-bar-track"><div class="category-bar-fill" style="width:${data.macroScore}%"></div></div>
+                </div>
+                <div class="category-bar">
+                    <div class="category-bar-header">
+                        <span>🏦 ინსტიტუციონალური (${Math.round(data.midWeights.inst * 100)}%)</span>
+                        <span>${data.instScore}%</span>
+                    </div>
+                    <div class="category-bar-track"><div class="category-bar-fill" style="width:${data.instScore}%"></div></div>
+                </div>
+            `;
+            document.getElementById('categoryBars').innerHTML = barsHtml;
+
+            // Explanation
+            const factors = [
+                { name: 'ტექნიკური ანალიზი', score: data.techScore },
+                { name: 'ონჩეინ მეტრიკები', score: data.onchainScore },
+                { name: 'მაინერები', score: data.minerScore },
+                { name: 'მაკრო/სენტიმენტი', score: data.macroScore },
+                { name: 'ინსტიტუციონალური', score: data.instScore }
+            ].sort((a, b) => b.score - a.score);
+
+            let explHtml = '';
+            factors.forEach(f => {
+                let badge, text;
+                if (f.score >= 65) {
+                    badge = '<span class="factor-badge positive">ბოთომის სიგნალი</span>';
+                    text = `${f.name}: ძლიერი ბოთომის ნიშნები (${f.score}%)`;
+                } else if (f.score >= 45) {
+                    badge = '<span class="factor-badge neutral">ნეიტრალური</span>';
+                    text = `${f.name}: ნეიტრალური ზონა (${f.score}%)`;
+                } else {
+                    badge = '<span class="factor-badge negative">ბოთომის ნიშანი სუსტია</span>';
+                    text = `${f.name}: ბოთომის სიგნალი სუსტია (${f.score}%)`;
+                }
+                explHtml += `<li>${badge} ${text}</li>`;
+            });
+            document.getElementById('explanationList').innerHTML = explHtml;
+
+            // Scenarios
+            const midProb = data.midProb;
+            const bullProb = Math.min(95, Math.round(midProb * 1.3 + 5));
+            const bearProb = Math.max(5, Math.round(midProb * 0.5 - 10));
+            const baseProb = Math.max(10, 100 - bullProb - bearProb);
+
+            document.getElementById('bullProb').textContent = bullProb + '%';
+            document.getElementById('baseProb').textContent = baseProb + '%';
+            document.getElementById('bearProb').textContent = bearProb + '%';
+
+            // Scenario descriptions
+            document.getElementById('bullDesc').textContent = generateBullDesc(data);
+            document.getElementById('baseDesc').textContent = generateBaseDesc(data);
+            document.getElementById('bearDesc').textContent = generateBearDesc(data);
+
+            // Scroll to results
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function animateValue(id, target) {
+            const el = document.getElementById(id);
+            let current = 0;
+            const step = target / 30;
+            const interval = setInterval(() => {
+                current += step;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(interval);
+                }
+                el.textContent = Math.round(current) + '%';
+            }, 20);
+        }
+
+        function setColor(id, value) {
+            const el = document.getElementById(id);
+            el.classList.remove('low', 'medium', 'high');
+            if (value >= 65) el.classList.add('high');
+            else if (value >= 40) el.classList.add('medium');
+            else el.classList.add('low');
+        }
+
+        function generateBullDesc(data) {
+            let desc = 'ბოთომის ფორმირებისთვის საჭიროა: ';
+            const conditions = [];
+            if (data.onchainScore < 60) conditions.push('ონჩეინ მეტრიკების კაპიტულაციის ზონაში შესვლა (MVRV<1, NUPL<0)');
+            if (data.minerScore < 60) conditions.push('მაინერების სრული კაპიტულაცია');
+            if (data.macroScore < 60) conditions.push('Extreme Fear + RSI Oversold');
+            if (data.techScore < 60) conditions.push('ტექნიკური ბოთომის პატერნის დასრულება');
+            if (conditions.length === 0) conditions.push('მიმდინარე სიგნალების შენარჩუნება და გაძლიერება');
+            desc += conditions.slice(0, 3).join('; ');
+            return desc;
+        }
+
+        function generateBaseDesc(data) {
+            return `საშუალოვადიანი ალბათობა ${data.midProb}%. ${data.midProb >= 60 ? 'მეტრიკები ბოთომის ზონაშია, მაგრამ საჭიროა დადასტურება.' : data.midProb >= 40 ? 'ბაზარი ნეიტრალურ ზონაშია, ბოთომი შესაძლოა ჯერ არ ყოფილა.' : 'ბოთომის სიგნალები სუსტია, ფასმა შესაძლოა კიდევ დაიკლოს.'}`;
+        }
+
+        function generateBearDesc(data) {
+            let desc = 'Bear Case რეალიზდება თუ: ';
+            const conditions = [];
+            if (data.onchainScore > 40) conditions.push('ონჩეინ მეტრიკები არ აჩვენებს კაპიტულაციას');
+            if (data.minerScore > 40) conditions.push('მაინერები არ კაპიტულირებენ');
+            if (data.macroScore > 40) conditions.push('მაკრო გარემო არასახელსაწინდელია (DXY მცირდება, სენტიმენტი პოზიტიურია)');
+            if (conditions.length === 0) conditions.push('ყველა ფაქტორი უკვე ბოთომის ზონაშია');
+            desc += conditions.slice(0, 3).join('; ');
+            return desc;
+        }
+    </script>
+</body>
+</html>
